@@ -28,6 +28,8 @@ Take the smallest instance that shows the problem: $\sqrt z$ on the unit circle,
 
 Start at $z=1$, walk one full loop, arrive back at $z=1$ — and $\sqrt z$ has gone from $1$ to $-1$. The input returned; the output did not.
 
+<div class="viz-embed-wide-wrap"><iframe class="viz-embed" src="/assets/visualizations/complex-function-explorer.html?embed#walk" title="Branch walk in the complex function explorer"></iframe></div>
+
 The conflict is a three-way one, and something has to give. You cannot simultaneously have a function that is (i) single-valued, (ii) continuous, and (iii) defined on a loop enclosing the origin. **The piece that gives is (iii).** Erect a barrier, the **branch cut**, running from $0$ out to $\infty$, which no path is permitted to cross. Then no path can ever complete a loop around the origin, and the contradiction never arises. Note what did *not* change: the function is the same function. Only the domain of allowed paths shrank.
 
 Three things a branch cut is not, each easy to assume and each wrong:
