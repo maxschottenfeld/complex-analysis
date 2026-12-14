@@ -59,12 +59,16 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:4px 0 6px;font-weight:
 .notes h2{font-size:15px;color:var(--text);margin:0 0 4px}
 .notes p{margin:0}
 .notes code{color:var(--text);font-size:13.5px}
+.about{margin-top:14px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;max-width:900px}
+.about h2{font-size:16px;margin:0 0 6px;color:var(--text)}
+.about p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.65}
+.about .katex{color:var(--text);font-size:1.05em}
 .key{display:inline-flex;gap:14px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 /* ?embed: fit the iframe exactly, never scroll inside it */
 html:has(body.embed),body.embed{height:100%;overflow:hidden}
 body.embed .wrap{height:100vh;display:flex;flex-direction:column;max-width:none;padding:8px 10px}
-body.embed h1,body.embed .sub,body.embed .notes{display:none}
+body.embed h1,body.embed .sub,body.embed .notes,body.embed .about{display:none}
 body.embed .bar{flex:none;gap:6px;margin-bottom:8px}
 body.embed #tex{min-height:0;font-size:17px}
 body.embed .stage{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr)}
@@ -109,6 +113,7 @@ body.embed .opts label{min-height:32px;font-size:14px}
 </main>
 <section class="strip" id="read" aria-live="polite"></section>
 <section class="opts" id="opts"></section>
+<section class="about" id="about" aria-live="polite"></section>
 
 <section class="notes">
  <div><h2>Reading the colors</h2><p>Hue is arg f(z): red for positive real values, then yellow, green, cyan, blue, magenta as the argument turns counterclockwise. Brightness steps up each time |f| doubles. Around a zero the colors cycle counterclockwise once per order; around a pole they cycle the other way.</p></div>
@@ -759,6 +764,62 @@ const PRE={
  grid:[['z²','z^2',{dom:'cart'}],['exp','exp(z)',{dom:'cart'}],['1/z','1/z',{dom:'cart'}],['sin','sin(z)',{dom:'cart'}],['Disk → half-plane','i(1+z)/(1-z)',{dom:'disk'}],['Koebe','z/(1-z)^2',{dom:'disk'}],['Disk → strip','log((1+z)/(1-z))',{dom:'disk'}],['Lobed','z+0.3z^3',{dom:'disk'}],['Disk automorphism','(z-a)/(1-a z)',{dom:'disk',a:0.5}],['Joukowski','(z+1/z)/2',{dom:'polar'}]],
  walk:[['√z','sqrt(z)'],['log z','log(z)'],['∛z','z^(1/3)'],['√(z² − 1)','sqrt(z^2-1)',{start:[2,0]}],['√(z(z−1)(z+1))','sqrt(z(z-1)(z+1))',{start:[2,0]}],['zᵃ','z^a',{a:0.5}]],
 };
+/* ---------- notes on each preset ---------- */
+const NOTE={
+ phase:{
+  'z^2':String.raw`Every $w\ne0$ has two preimages, $\pm\sqrt w$, so each hue appears twice on a loop around $0$. The only zero is $z=0$, of order $2$, and it is also the only critical point: $f'(0)=0$, and angles at $0$ are doubled. Everywhere else the map is conformal.`,
+  'z^3-1':String.raw`Simple zeros at the cube roots of unity $1$, $e^{\pm 2\pi i/3}$. The picture has threefold symmetry because $f(\omega z)=f(z)$ for $\omega=e^{2\pi i/3}$. The only critical point is $z=0$, where $f'(z)=3z^2$ has a double zero and angles are tripled.`,
+  '1/z':String.raw`A simple pole at $0$ and no zeros. The hues turn clockwise around $0$ because $\arg(1/z)=-\arg z$. The map sends the circle $|z|=r$ to $|w|=1/r$ and reflects across the real axis, so the inside and outside of the unit circle trade places. On the Riemann sphere it swaps $0$ and $\infty$.`,
+  '(z-1)/(z+1)':String.raw`A Möbius map with a zero at $1$ and a pole at $-1$. $|w|<1$ exactly when $z$ is closer to $1$ than to $-1$, so it sends the right half-plane onto the unit disk and the imaginary axis onto the unit circle. Its fixed points are $\pm i$. Like every Möbius map, it is a bijection of the Riemann sphere and sends circles and lines to circles and lines.`,
+  '(z-a)/(1-az)':String.raw`For $-1<a<1$ this maps the unit disk onto itself, with $a\mapsto0$ and $0\mapsto-a$; its pole $1/a$ lies outside the disk. Every conformal bijection of the disk has the form $e^{i\theta}\frac{z-\alpha}{1-\bar\alpha z}$ with $|\alpha|<1$; here $\alpha=a$ and $\theta=0$. Its fixed points are $\pm1$, on the boundary, so in the Poincaré disk model it is a hyperbolic translation along the real diameter. For $|a|>1$ it turns the disk inside out, and at $a=\pm1$ it is constant.`,
+  'exp(z)':String.raw`No zeros and no poles: $e^z$ omits only the value $0$. It has period $2\pi i$, so the picture repeats every $2\pi$ vertically. The line $\operatorname{Re}z=x$ wraps onto the circle $|w|=e^x$, and the line $\operatorname{Im}z=y$ goes to the ray $\arg w=y$. Since $f'=f\ne0$, it is conformal everywhere.`,
+  'sin(z)':String.raw`Simple zeros at $k\pi$, all on the real axis. Critical points at $\frac\pi2+k\pi$, where $\sin z=\pm1$ and angles double. Off the real axis, $|\sin(x+iy)|^2=\sin^2x+\sinh^2y$, which grows like $\tfrac14e^{2|y|}$: unlike the real sine, it is unbounded, as Liouville's theorem requires of a nonconstant entire function.`,
+  'tan(z)':String.raw`$\tan z=\frac{\sin z}{\cos z}$ has simple zeros at $k\pi$ and simple poles at $\frac\pi2+k\pi$, and period $\pi$. Far from the real axis it levels off: $\tan z\to\pm i$ as $\operatorname{Im}z\to\pm\infty$, which is why the colors go flat above and below. Its derivative $\sec^2z$ is never $0$, so there are no critical points.`,
+  '(z^2-1)(z-2-i)^2/(z^2+2+2i)':String.raw`Simple zeros at $\pm1$, a double zero at $2+i$ (the hues wind twice around it), and simple poles at the two square roots of $-2-2i$, near $\pm(0.64-1.55i)$. The numerator has degree $4$ and the denominator degree $2$, so far out $f$ behaves like $z^2$: on a large circle the hues wind $4-2=2$ times, as the argument principle says.`,
+  'sin(z)/z':String.raw`At $z=0$ the formula reads $\frac00$, but $\frac{\sin z}{z}=1-\frac{z^2}{6}+\frac{z^4}{120}-\cdots$, so setting $f(0)=1$ makes $f$ entire. A removable singularity looks like an ordinary point in the coloring. Zeros at $k\pi$ for $k\ne0$. Because $f$ is even, $f'(0)=0$, so $0$ is a critical point.`,
+  'exp(1/z)':String.raw`An essential singularity at $0$. Along the positive real axis $f\to\infty$, and along the negative real axis $f\to0$, so $f$ has no limit at $0$. By the great Picard theorem, every disk around $0$ contains infinitely many solutions of $f(z)=w$ for each $w\ne0$. The curves $|f|=$ const are circles tangent to the imaginary axis at $0$, and the curves $\arg f=$ const are circles tangent to the real axis there.`,
+  'z^a':String.raw`Defined as $e^{a\log z}$ with the principal $\log$, so for non-integer $a$ there is a seam along the negative real axis: crossing it multiplies the value by $e^{2\pi ia}$. When $a$ is an integer that factor is $1$ and the seam disappears. Drag $a$ to watch it open and close.`,
+  'sqrt(z)':String.raw`The principal branch $\sqrt z=e^{\frac12\log z}$, cut along the negative real axis. Its values fill only the half-plane $\operatorname{Re}w\ge0$, so only half the hues appear. Crossing the cut flips the sign; Branch walk shows where the other half went.`,
+ },
+ grid:{
+  'z^2':String.raw`The vertical line $x=c$ goes to a parabola opening left, and the horizontal line $y=c$ to a parabola opening right. The two families still cross at right angles, except at the origin, where $f'(0)=0$ and the right angle between the axes opens to a straight angle.`,
+  'exp(z)':String.raw`Vertical lines go to circles centered at $0$ and horizontal lines go to rays from $0$, so the square grid becomes a polar grid. Each horizontal strip of height $2\pi$ covers $\mathbb C\setminus\{0\}$ exactly once.`,
+  '1/z':String.raw`Lines that miss $0$ go to circles through $0$: vertical lines to circles tangent to the imaginary axis, horizontal lines to circles tangent to the real axis. The axes themselves go to the axes. Right angles survive, because $1/z$ is conformal away from $0$.`,
+  'sin(z)':String.raw`$\sin(x+iy)=\sin x\cosh y+i\cos x\sinh y$. Horizontal lines go to ellipses and vertical lines to hyperbolas, all with foci $\pm1$. The critical points $\pm\frac\pi2$ map to those foci, and there the right angles fold flat.`,
+  'i(1+z)/(1-z)':String.raw`A Möbius map from the unit disk onto the upper half-plane: $-1\mapsto0$, $0\mapsto i$, $1\mapsto\infty$, and the unit circle becomes the real axis. The circles $|z|=r$ become a nested family of circles around $i$, no longer concentric.`,
+  'z/(1-z)^2':String.raw`The Koebe function, $z+2z^2+3z^3+\cdots$. It maps the disk one-to-one onto the plane minus the slit $(-\infty,-\tfrac14]$. It is the extreme case of the Bieberbach conjecture (de Branges' theorem): a one-to-one map of the disk with $f(0)=0$, $f'(0)=1$ has $|a_n|\le n$, and the Koebe function attains it.`,
+  'log((1+z)/(1-z))':String.raw`Two steps: $\frac{1+z}{1-z}$ sends the disk to the right half-plane, then $\log$ sends that to the strip $|\operatorname{Im}w|<\frac\pi2$. The boundary points $1$ and $-1$ go to the two ends of the strip, $+\infty$ and $-\infty$.`,
+  'z+0.3z^3':String.raw`A polynomial $z+bz^3$ is one-to-one on the disk exactly when $|b|\le\frac13$, so with $b=0.3$ it is. Its critical points $\pm i/\sqrt{3b}\approx\pm1.05i$ sit just outside the disk. The image of the unit circle bulges out along the real axis (to $1.3$) and pinches in along the imaginary axis (to $0.7i$).`,
+  '(z-a)/(1-az)':String.raw`For $-1<a<1$ this maps the unit disk onto itself, with $a\mapsto0$. The circles $|z|=r$ become nested circles around $-a$, the image of $0$, and the radii become circular arcs through $-a$. Its fixed points are $\pm1$, so in the Poincaré disk model it is a hyperbolic translation along the real diameter.`,
+  '(z+1/z)/2':String.raw`The Joukowski map. Circles $|z|=r$ go to ellipses with foci $\pm1$, and rays from $0$ go to hyperbolas with the same foci. $z$ and $1/z$ have the same image, and the unit circle collapses onto $[-1,1]$, traced twice. The critical points are $\pm1$, where angles double; this is how an off-center circle through $1$ that encloses $-1$ becomes an airfoil with a sharp trailing edge.`,
+ },
+ walk:{
+  'sqrt(z)':String.raw`Branch points at $0$ and $\infty$. One loop around $0$ multiplies the value by $e^{i\pi}=-1$, and a second loop brings it back, so $\sqrt z$ has two branches.`,
+  'log(z)':String.raw`Each loop around $0$ adds $2\pi i$, so the value never comes back: $\log z$ has infinitely many branches. Its Riemann surface is a helicoid.`,
+  'z^(1/3)':String.raw`Each loop around $0$ multiplies the value by $e^{2\pi i/3}$, so three loops bring it back: three branches.`,
+  'sqrt(z^2-1)':String.raw`Branch points at $\pm1$. The default loop, radius $2$, goes around both: each contributes a factor $-1$, so the value comes back unchanged and a cut along $[-1,1]$ alone is enough. A loop around just one of them flips the sign.`,
+  'sqrt(z(z-1)(z+1))':String.raw`Branch points at $-1$, $0$, $1$, and also at $\infty$: a large loop goes around all three finite ones and picks up $(-1)^3=-1$. The curve $w^2=z^3-z$ is an elliptic curve, and its Riemann surface is a torus.`,
+  'z^a':String.raw`One loop multiplies the value by $e^{2\pi ia}$. If $a=\frac pq$ in lowest terms, the value returns after $q$ loops. If $a$ is irrational, it never returns.`,
+ },
+};
+function noteFor(){
+ const k=(P.src||'').replace(/\s+/g,'');
+ for(const m of [P.mode,'phase','grid','walk']){const t=NOTE[m]&&NOTE[m][k];if(t){const p=PRE[m].find(q=>q[1].replace(/\s+/g,'')===k);return {name:p?p[0]:'',text:t}}}
+ return null;
+}
+function mathHTML(s){
+ return s.split('$').map((part,k)=>{
+  if(k%2===0)return part.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  if(window.katex){try{return katex.renderToString(part,{throwOnError:false})}catch(e){}}
+  return '<code>'+part.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</code>';
+ }).join('');
+}
+function renderAbout(){
+ const el=$('about');if(!el)return;
+ const n=noteFor();
+ if(!n){el.innerHTML=`<h2>About this function</h2><p>Notes appear when you pick a preset. For a formula of your own, the markers and the readout above show its zeros, poles and critical points.</p>`;return}
+ el.innerHTML=`<h2>About ${mathHTML(n.name)}</h2><p>${mathHTML(n.text)}</p>`;
+}
 function renderPresets(){
  $('presets').innerHTML=PRE[P.mode].map((p,k)=>`<button data-k="${k}" class="${p[1]===P.src?'on':''}">${p[0]}</button>`).join('');
 }
@@ -798,7 +859,7 @@ function setMode(m,fromHash){
  $('zcap').textContent=m==='walk'?'z-plane: drag the ring':'z-plane';
  O.crit=m==='grid';
  if(m==='walk'){if(!P.multi){const p=PRE.walk[0];$('fx').value=p[1];setFunction(p[1])}Wk.z=[1,0];walkReset()}
- renderPresets();renderOpts();
+ renderPresets();renderOpts();renderAbout();
  if(!fromHash&&location.hash!=='#'+m){try{history.replaceState(null,'','#'+m)}catch(e){}}
  O.wfit=true;
  requestAnimationFrame(()=>{zp.size();wp.size();scheduleMarks();need()});
@@ -825,7 +886,7 @@ function setFunction(src){
  P.fc=compile(ast,Wk.st);
  P.multi=hasBranch(ast);P.usesA=hasPar(ast);
  $('arow').hidden=!P.usesA;
- renderTex();renderPresets();
+ renderTex();renderPresets();renderAbout();
  if(P.mode==='walk')walkReset();
  O.wfit=true;probe=null;
  scheduleMarks();need();save();
@@ -868,7 +929,7 @@ if(!setFunction(start)){$('fx').value='z^2';setFunction('z^2')}
 const hm=location.hash.slice(1);
 setMode(PRE[hm]?hm:(PRE[saved.mode]?saved.mode:'phase'),!!PRE[hm]);
 if(!R.gl)$('err').textContent='WebGL 2 is not available here, so the coloring is drawn at lower resolution.';
-const kt=document.createElement('script');kt.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';kt.onload=renderTex;document.body.appendChild(kt);
+const kt=document.createElement('script');kt.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';kt.onload=()=>{renderTex();renderAbout()};document.body.appendChild(kt);
 }
 </script>
 </body>
