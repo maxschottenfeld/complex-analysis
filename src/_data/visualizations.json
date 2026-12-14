@@ -124,5 +124,12 @@
     "hue": 122,
     "lesson": "Lesson 11",
     "description": "Laplace's method on the real line beside steepest descent in the complex plane, sharing one n slider. The real integrand has a peak; the complex integrand has a saddle. Swing the contour off the descent direction and the decaying bump turns into growth while the integral's value stays put."
+  },
+  {
+    "slug": "complex-function-explorer",
+    "title": "Complex Function Explorer",
+    "lesson": "All lessons",
+    "hue": 222,
+    "description": "Type any function of z and look at it three ways: a phase portrait with its zeros, poles and critical points marked, a grid carried through the map with the local stretch and turn at a point you drag, and a branch walk that follows √z or log z around a branch point and compares the continued value with the principal one."
   }
 ]

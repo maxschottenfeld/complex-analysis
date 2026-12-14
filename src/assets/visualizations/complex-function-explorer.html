@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complex function explorer</title>
+<meta name="claude:search" content="An interactive explorer for complex functions. Type a function of z and see its phase portrait (domain coloring) with zeros, poles and critical points marked, watch a grid map conformally under it, or walk a point around a branch point and follow the analytically continued value. Dark theme, works with mouse or touch; it resembles a graphing calculator for complex analysis.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0f1117;--panel:#1a1d29;--panel2:#141722;--border:#2a2e3f;--text:#e8e9ed;--muted:#9aa0b0;--accent:#7aa2f7;--accent2:#f7768e;--warn:#e0af68}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:4px 0 6px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.bar{display:grid;gap:10px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fl{font-weight:600;color:var(--muted);font-size:17px}
+#fx{flex:1 1 260px;font:17px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-height:44px}
+#fx:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tex{min-height:34px;font-size:19px;overflow-x:auto;padding:2px 0}
+#err{color:var(--accent2);font-size:14px;min-height:0}
+#err:empty{display:none}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{background:none;border:0;color:var(--muted);font:600 15px/1 inherit;padding:0 14px;min-height:40px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--accent);color:#0f1117}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:0 13px;min-height:36px;font:14px/1 inherit;cursor:pointer}
+.chips button:hover,.btn:hover{border-color:var(--accent)}
+.chips button.on{border-color:var(--accent);color:var(--accent)}
+#arow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#arow[hidden]{display:none}
+#arow input{flex:1 1 220px;accent-color:var(--accent);min-height:36px}
+#aval{font:15px ui-monospace,Menlo,monospace;min-width:4.5em}
+.stage{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.stage.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:760px){.stage.two{grid-template-columns:minmax(0,1fr)}}
+.panel{position:relative;background:var(--panel2);border:1px solid var(--border);border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-height:74vh}
+.stage.two .panel{aspect-ratio:1/1;max-height:none}
+@media(max-width:760px){.panel{aspect-ratio:1/1}.stage.two .panel{aspect-ratio:1/1;max-height:62vh}}
+.panel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel .top{touch-action:none;cursor:grab}
+.panel .top:active{cursor:grabbing}
+.cap{position:absolute;left:10px;top:8px;font-size:13px;color:var(--text);background:rgba(15,17,23,.72);padding:2px 8px;border-radius:6px;pointer-events:none}
+.zb{position:absolute;right:8px;top:8px;display:flex;gap:4px}
+.zb button{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:rgba(20,23,34,.85);color:var(--text);font:600 18px/1 inherit;cursor:pointer}
+.zb button.w{width:auto;padding:0 10px;font-size:13px}
+#wpanel[hidden]{display:none}
+.strip{margin-top:10px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);min-height:48px;overflow-wrap:anywhere}
+.strip b{color:var(--text);font-weight:600}
+.strip .k{color:var(--accent)}
+.strip .warn{color:var(--warn)}
+.opts{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.opts label{display:flex;align-items:center;gap:7px;font-size:15px;min-height:40px;cursor:pointer;color:var(--text)}
+.opts input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.opts select{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;min-height:38px;font:15px inherit;padding:0 8px}
+.notes{margin-top:22px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));color:var(--muted);font-size:14.5px}
+.notes h2{font-size:15px;color:var(--text);margin:0 0 4px}
+.notes p{margin:0}
+.notes code{color:var(--text);font-size:13.5px}
+.key{display:inline-flex;gap:14px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* ?embed: fit the iframe exactly, never scroll inside it */
+html:has(body.embed),body.embed{height:100%;overflow:hidden}
+body.embed .wrap{height:100vh;display:flex;flex-direction:column;max-width:none;padding:8px 10px}
+body.embed h1,body.embed .sub,body.embed .notes{display:none}
+body.embed .bar{flex:none;gap:6px;margin-bottom:8px}
+body.embed #tex{min-height:0;font-size:17px}
+body.embed .stage{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr)}
+body.embed .panel,body.embed .stage.two .panel{aspect-ratio:auto;max-height:none;height:100%}
+body.embed .strip{flex:none;margin-top:8px;padding:6px 10px;font-size:13px;line-height:1.5;min-height:0;max-height:5.2em;overflow:hidden}
+body.embed .opts{flex:none;margin-top:6px;gap:2px 14px}
+body.embed .opts label{min-height:32px;font-size:14px}
+
+</style>
+</head>
+<body>
+<script>if(/[?&]embed(=|&|$)/.test(location.search))document.body.classList.add('embed')</script>
+<div class="wrap">
+<h1>Complex function explorer</h1>
+<p class="sub">Type a function of z. Drag to pan, scroll or pinch to zoom, tap a point to read off its value.</p>
+
+<section class="bar">
+ <div class="row"><label class="fl" for="fx">f(z) =</label><input id="fx" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-describedby="err"></div>
+ <div id="tex" aria-hidden="true"></div>
+ <div id="err" role="status"></div>
+ <div id="arow" hidden><label for="aslide" class="fl">a =</label><input id="aslide" type="range" min="-3" max="3" step="0.01" value="0.5"><span id="aval">0.50</span></div>
+ <div class="tabs" role="tablist" aria-label="View">
+  <button role="tab" data-m="phase" aria-selected="true">Phase portrait</button>
+  <button role="tab" data-m="grid" aria-selected="false">Conformal grid</button>
+  <button role="tab" data-m="walk" aria-selected="false">Branch walk</button>
+ </div>
+ <div class="chips" id="presets"></div>
+</section>
+
+<main class="stage" id="stage">
+ <div class="panel" id="zpanel">
+  <canvas id="gl"></canvas><canvas id="ov" class="top"></canvas>
+  <div class="cap" id="zcap">z-plane</div>
+  <div class="zb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" class="w">Reset</button></div>
+ </div>
+ <div class="panel" id="wpanel" hidden>
+  <canvas id="wc" class="top"></canvas>
+  <div class="cap">w = f(z)</div>
+  <div class="zb"><button id="win" aria-label="Zoom in">+</button><button id="wout" aria-label="Zoom out">−</button><button id="wfit" class="w">Fit</button></div>
+ </div>
+</main>
+<section class="strip" id="read" aria-live="polite"></section>
+<section class="opts" id="opts"></section>
+
+<section class="notes">
+ <div><h2>Reading the colors</h2><p>Hue is arg f(z): red for positive real values, then yellow, green, cyan, blue, magenta as the argument turns counterclockwise. Brightness steps up each time |f| doubles. Around a zero the colors cycle counterclockwise once per order; around a pole they cycle the other way.</p></div>
+ <div><h2>Markers</h2><p class="key"><span>○ zero</span><span>× pole</span><span>◇ critical point (f′ = 0)</span></p><p>Found by the argument principle on a grid over the view, then refined with Newton's method. A small number beside a marker is its order.</p></div>
+ <div><h2>Writing functions</h2><p><code>z^2</code>, <code>2z</code>, <code>(z-1)/(z+1)</code>, <code>exp</code>, <code>log</code>, <code>sqrt</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>cot</code>, <code>sec</code>, <code>csc</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code>, <code>pi</code>, <code>e</code>, <code>i</code>. The letter <code>a</code> is a real parameter with its own slider. <code>log</code>, <code>sqrt</code> and non-integer powers use the principal branch.</p></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=2*Math.PI;
+
+/* ---------- complex arithmetic ---------- */
+const cx={
+ add:(a,b)=>[a[0]+b[0],a[1]+b[1]],
+ sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],
+ mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],
+ div:(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},
+ neg:a=>[-a[0],-a[1]],
+ exp:a=>{const r=Math.exp(a[0]);return [r*Math.cos(a[1]),r*Math.sin(a[1])]},
+ log:a=>[Math.log(Math.hypot(a[0],a[1])),Math.atan2(a[1],a[0])],
+ sqrt:a=>{const r=Math.sqrt(Math.hypot(a[0],a[1])),t=Math.atan2(a[1],a[0])/2;return [r*Math.cos(t),r*Math.sin(t)]},
+ sin:a=>[Math.sin(a[0])*Math.cosh(a[1]),Math.cos(a[0])*Math.sinh(a[1])],
+ cos:a=>[Math.cos(a[0])*Math.cosh(a[1]),-Math.sin(a[0])*Math.sinh(a[1])],
+ sinh:a=>[Math.sinh(a[0])*Math.cos(a[1]),Math.cosh(a[0])*Math.sin(a[1])],
+ cosh:a=>[Math.cosh(a[0])*Math.cos(a[1]),Math.sinh(a[0])*Math.sin(a[1])],
+ tan:a=>{if(Math.abs(a[1])>20)return [0,Math.sign(a[1])];const d=Math.cos(2*a[0])+Math.cosh(2*a[1]);return [Math.sin(2*a[0])/d,Math.sinh(2*a[1])/d]},
+ tanh:a=>{if(Math.abs(a[0])>20)return [Math.sign(a[0]),0];const d=Math.cosh(2*a[0])+Math.cos(2*a[1]);return [Math.sinh(2*a[0])/d,Math.sin(2*a[1])/d]},
+ powi:(a,n)=>{let r=[1,0],b=a,m=Math.abs(n);while(m){if(m&1)r=cx.mul(r,b);b=cx.mul(b,b);m>>=1}return n<0?cx.div([1,0],r):r},
+ pow:(a,b)=>(a[0]===0&&a[1]===0)?(b[0]>0?[0,0]:[NaN,NaN]):cx.exp(cx.mul(b,cx.log(a))),
+};
+cx.cot=a=>cx.div([1,0],cx.tan(a));
+cx.sec=a=>cx.div([1,0],cx.cos(a));
+cx.csc=a=>cx.div([1,0],cx.sin(a));
+const fin=w=>Number.isFinite(w[0])&&Number.isFinite(w[1]);
+const mag=w=>Math.hypot(w[0],w[1]);
+
+/* ---------- parser ---------- */
+const FNS=['sqrt','sinh','cosh','tanh','exp','log','ln','sin','cos','tan','cot','sec','csc'];
+const NAMES=[...FNS,'pi','z','i','e','a'].sort((x,y)=>y.length-x.length);
+const isNum=n=>n.t==='num';
+const N={
+ num:(re,im)=>({t:'num',re,im}),
+ plain:n=>isNum(n)&&!n.tex,
+ add:(a,b)=>N.plain(a)&&N.plain(b)?N.num(a.re+b.re,a.im+b.im):{t:'add',a,b},
+ sub:(a,b)=>N.plain(a)&&N.plain(b)?N.num(a.re-b.re,a.im-b.im):{t:'sub',a,b},
+ mul:(a,b)=>N.plain(a)&&N.plain(b)?N.num(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re):{t:'mul',a,b},
+ div:(a,b)=>({t:'div',a,b}),
+ neg:a=>N.plain(a)?N.num(-a.re,-a.im):{t:'neg',a},
+ pow:(a,b)=>({t:'pow',a,b}),
+ fn:(f,a)=>({t:'fn',f:f==='ln'?'log':f,a}),
+};
+function tokenize(src){
+ const s=src.replace(/\*\*/g,'^').replace(/π/g,'pi').replace(/[·×]/g,'*').replace(/[−–]/g,'-').replace(/÷/g,'/').replace(/\[/g,'(').replace(/\]/g,')').toLowerCase();
+ const t=[];let k=0;
+ while(k<s.length){
+  const c=s[k],rest=s.slice(k);
+  if(/\s/.test(c)){k++;continue}
+  let m=/^(\d+\.?\d*|\.\d+)/.exec(rest);
+  if(m){t.push({k:'n',v:parseFloat(m[0])});k+=m[0].length;continue}
+  m=/^[a-z]+/.exec(rest);
+  if(m){let w=m[0];k+=w.length;
+   while(w.length){const nm=NAMES.find(n=>w.startsWith(n));if(!nm)throw Error(`I don't know "${w}".`);t.push({k:'id',v:nm});w=w.slice(nm.length)}
+   continue}
+  if('+-*/^()'.includes(c)){t.push({k:c});k++;continue}
+  throw Error(`I can't read "${c}".`);
+ }
+ return t;
+}
+function parse(src){
+ const t=tokenize(src);let p=0;
+ if(!t.length)throw Error('Type a function of z.');
+ const peek=()=>t[p],eat=k=>{if(t[p]&&t[p].k===k){p++;return true}return false};
+ const startsPrimary=tk=>tk&&(tk.k==='n'||tk.k==='id'||tk.k==='(');
+ const expr=()=>{let a=term();for(;;){if(eat('+'))a=N.add(a,term());else if(eat('-'))a=N.sub(a,term());else return a}};
+ const term=()=>{let a=unary();for(;;){if(eat('*'))a=N.mul(a,unary());else if(eat('/'))a=N.div(a,unary());else if(startsPrimary(peek()))a=N.mul(a,power());else return a}};
+ const unary=()=>{if(eat('-'))return N.neg(unary());if(eat('+'))return unary();return power()};
+ const power=()=>{const b=primary();if(eat('^'))return N.pow(b,unary());return b};
+ const primary=()=>{
+  const tk=t[p++];if(!tk)throw Error('The expression ends too early.');
+  if(tk.k==='n')return N.num(tk.v,0);
+  if(tk.k==='('){const e=expr();if(!eat(')'))throw Error('A ")" is missing.');return e}
+  if(tk.k==='id'){
+   const v=tk.v;
+   if(v==='z')return {t:'z'};
+   if(v==='a')return {t:'par'};
+   if(v==='i')return N.num(0,1);
+   if(v==='pi')return {t:'num',re:Math.PI,im:0,tex:'\\pi'};
+   if(v==='e')return {t:'num',re:Math.E,im:0,tex:'e'};
+   if(!peek())throw Error(`${v} needs an argument.`);
+   let arg;
+   if(peek().k==='('){p++;arg=expr();if(!eat(')'))throw Error('A ")" is missing.')}else arg=power();
+   return N.fn(v,arg);
+  }
+  throw Error(`Unexpected "${tk.k}".`);
+ };
+ const e=expr();
+ if(p<t.length){const x=t[p];throw Error(`Unexpected "${x.k==='n'||x.k==='id'?x.v:x.k}".`)}
+ return e;
+}
+
+/* ---------- derivative ---------- */
+const Z0=N.num(0,0),ONE=N.num(1,0),TWO=N.num(2,0);
+const isZ=n=>isNum(n)&&n.re===0&&n.im===0,isOne=n=>isNum(n)&&n.re===1&&n.im===0;
+const S={
+ add:(a,b)=>isZ(a)?b:isZ(b)?a:(isNum(a)&&isNum(b))?N.num(a.re+b.re,a.im+b.im):{t:'add',a,b},
+ sub:(a,b)=>isZ(b)?a:isZ(a)?S.neg(b):(isNum(a)&&isNum(b))?N.num(a.re-b.re,a.im-b.im):{t:'sub',a,b},
+ mul:(a,b)=>(isZ(a)||isZ(b))?Z0:isOne(a)?b:isOne(b)?a:(isNum(a)&&isNum(b))?N.num(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re):{t:'mul',a,b},
+ div:(a,b)=>isZ(a)?Z0:isOne(b)?a:{t:'div',a,b},
+ neg:a=>isNum(a)?N.num(-a.re,-a.im):a.t==='neg'?a.a:{t:'neg',a},
+ pow:(a,b)=>isZ(b)?ONE:isOne(b)?a:{t:'pow',a,b},
+ fn:(f,a)=>({t:'fn',f,a}),
+};
+function isConst(n){if(n.t==='num'||n.t==='par')return true;if(n.t==='z')return false;return isConst(n.a)&&(n.b===undefined||isConst(n.b))}
+function D(n){
+ switch(n.t){
+  case 'num':case 'par':return Z0;
+  case 'z':return ONE;
+  case 'add':return S.add(D(n.a),D(n.b));
+  case 'sub':return S.sub(D(n.a),D(n.b));
+  case 'neg':return S.neg(D(n.a));
+  case 'mul':return S.add(S.mul(D(n.a),n.b),S.mul(n.a,D(n.b)));
+  case 'div':{const da=D(n.a),db=D(n.b);if(isZ(db))return S.div(da,n.b);return S.div(S.sub(S.mul(da,n.b),S.mul(n.a,db)),S.pow(n.b,TWO))}
+  case 'pow':{
+   if(isConst(n.b))return S.mul(S.mul(n.b,S.pow(n.a,S.sub(n.b,ONE))),D(n.a));
+   return S.mul(n,S.add(S.mul(D(n.b),S.fn('log',n.a)),S.div(S.mul(n.b,D(n.a)),n.a)));
+  }
+  case 'fn':{
+   const a=n.a,da=D(a);if(isZ(da))return Z0;let g;
+   switch(n.f){
+    case 'exp':g=n;break;
+    case 'log':return S.div(da,a);
+    case 'sqrt':return S.div(da,S.mul(TWO,n));
+    case 'sin':g=S.fn('cos',a);break;
+    case 'cos':g=S.neg(S.fn('sin',a));break;
+    case 'tan':g=S.div(ONE,S.pow(S.fn('cos',a),TWO));break;
+    case 'sinh':g=S.fn('cosh',a);break;
+    case 'cosh':g=S.fn('sinh',a);break;
+    case 'tanh':g=S.div(ONE,S.pow(S.fn('cosh',a),TWO));break;
+    case 'cot':g=S.neg(S.div(ONE,S.pow(S.fn('sin',a),TWO)));break;
+    case 'sec':g=S.div(S.fn('sin',a),S.pow(S.fn('cos',a),TWO));break;
+    case 'csc':g=S.neg(S.div(S.fn('cos',a),S.pow(S.fn('sin',a),TWO)));break;
+   }
+   return S.mul(g,da);
+  }
+ }
+}
+const intExp=b=>b.t==='num'&&b.im===0&&Number.isInteger(b.re)&&Math.abs(b.re)<=64;
+
+/* ---------- JS evaluators ---------- */
+const P={mode:'phase',src:'',ast:null,f:null,fd:null,fdd:null,a:0.5,usesA:false,multi:false};
+function compile(n,cont){
+ let ids=0;
+ const c=n=>{
+  switch(n.t){
+   case 'num':{const v=[n.re,n.im];return ()=>v}
+   case 'z':return z=>z;
+   case 'par':return ()=>[P.a,0];
+   case 'add':{const A=c(n.a),B=c(n.b);return z=>cx.add(A(z),B(z))}
+   case 'sub':{const A=c(n.a),B=c(n.b);return z=>cx.sub(A(z),B(z))}
+   case 'mul':{const A=c(n.a),B=c(n.b);return z=>cx.mul(A(z),B(z))}
+   case 'div':{const A=c(n.a),B=c(n.b);return z=>cx.div(A(z),B(z))}
+   case 'neg':{const A=c(n.a);return z=>cx.neg(A(z))}
+   case 'pow':{
+    const A=c(n.a);
+    if(intExp(n.b)){const k=n.b.re;return z=>cx.powi(A(z),k)}
+    const B=c(n.b);
+    if(cont){const k=ids++;return z=>{const a=A(z);if(a[0]===0&&a[1]===0)return [0,0];return cx.exp(cx.mul(B(z),logT(a,k,cont)))}}
+    return z=>cx.pow(A(z),B(z));
+   }
+   case 'fn':{
+    const A=c(n.a);
+    if(cont&&(n.f==='log'||n.f==='sqrt')){const k=ids++;
+     return n.f==='log'?z=>logT(A(z),k,cont):z=>{const L=logT(A(z),k,cont);return cx.exp([L[0]/2,L[1]/2])}}
+    const f=cx[n.f];return z=>f(A(z));
+   }
+  }
+ };
+ const fn=c(n);fn.branchNodes=ids;return fn;
+}
+function logT(a,k,st){
+ const L=cx.log(a),prev=st.v[k];
+ if(prev===undefined||!Number.isFinite(prev)){st.v[k]=L[1];return L}
+ const im=L[1]+Math.round((prev-L[1])/TAU)*TAU;
+ if(Math.abs(im-prev)>0.9)st.bad=true;
+ st.v[k]=im;return [L[0],im];
+}
+function hasBranch(n){if(!n||typeof n!=='object')return false;if(n.t==='fn'&&(n.f==='log'||n.f==='sqrt'))return true;if(n.t==='pow'&&!intExp(n.b))return true;return hasBranch(n.a)||hasBranch(n.b)}
+function hasPar(n){if(!n||typeof n!=='object')return false;if(n.t==='par')return true;return hasPar(n.a)||hasPar(n.b)}
+
+/* ---------- LaTeX ---------- */
+const fmtN=x=>{const r=+x.toFixed(4);return Object.is(r,-0)?'0':String(r)};
+function numTex(n){
+ if(n.tex)return n.tex;
+ const {re,im}=n;
+ if(im===0)return fmtN(re);
+ const ims=Math.abs(im)===1?'':fmtN(Math.abs(im));
+ if(re===0)return (im<0?'-':'')+ims+'i';
+ return fmtN(re)+(im<0?'-':'+')+ims+'i';
+}
+const par=(b,s)=>b?'\\left('+s+'\\right)':s;
+function tex(n,pr){
+ pr=pr||0;
+ switch(n.t){
+  case 'num':{const s=numTex(n);const compound=!n.tex&&n.re!==0&&n.im!==0;return par((pr>0&&(compound||s[0]==='-'))||(pr>1&&(n.im!==0||/\./.test(s))),s)}
+  case 'z':return 'z';
+  case 'par':return 'a';
+  case 'add':return par(pr>0,tex(n.a,0)+'+'+tex(n.b,0));
+  case 'sub':return par(pr>0,tex(n.a,0)+'-'+tex(n.b,1));
+  case 'neg':return par(pr>0,'-'+tex(n.a,1));
+  case 'mul':{const L=tex(n.a,1),R=tex(n.b,1);const dot=/^[\d.-]/.test(R)||(R.startsWith('\\frac')&&L.startsWith('\\frac'));return par(pr>1,L+(dot?'\\cdot ':' ')+R)}
+  case 'div':return par(pr>1,'\\frac{'+tex(n.a,0)+'}{'+tex(n.b,0)+'}');
+  case 'pow':return '{'+tex(n.a,2)+'}^{'+tex(n.b,0)+'}';
+  case 'fn':{
+   let s;
+   if(n.f==='sqrt')s='\\sqrt{'+tex(n.a,0)+'}';
+   else if(n.f==='exp')s='e^{'+tex(n.a,0)+'}';
+   else s='\\'+n.f+'\\left('+tex(n.a,0)+'\\right)';
+   return par(pr>1,s);
+  }
+ }
+}
+
+/* ---------- GLSL ---------- */
+const gf=x=>{let s=String(x);if(!/[.e]/.test(s))s+='.0';return s};
+function glsl(n){
+ switch(n.t){
+  case 'num':return `vec2(${gf(n.re)},${gf(n.im)})`;
+  case 'z':return 'z';
+  case 'par':return 'vec2(u_a,0.0)';
+  case 'add':return `(${glsl(n.a)}+${glsl(n.b)})`;
+  case 'sub':return `(${glsl(n.a)}-${glsl(n.b)})`;
+  case 'neg':return `(-${glsl(n.a)})`;
+  case 'mul':return `cmul(${glsl(n.a)},${glsl(n.b)})`;
+  case 'div':return `cdiv(${glsl(n.a)},${glsl(n.b)})`;
+  case 'pow':return intExp(n.b)?`cpowi(${glsl(n.a)},${n.b.re})`:`cpow(${glsl(n.a)},${glsl(n.b)})`;
+  case 'fn':return `c${n.f}(${glsl(n.a)})`;
+ }
+}
+const VS=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}`;
+const FS_HEAD=`#version 300 es
+precision highp float;
+uniform vec2 u_res;uniform vec2 u_c;uniform float u_s;uniform float u_a;
+uniform int u_style;uniform int u_bands;uniform int u_lines;uniform float u_dim;
+out vec4 o;
+vec2 cmul(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 cdiv(vec2 a,vec2 b){float d=dot(b,b);return vec2(a.x*b.x+a.y*b.y,a.y*b.x-a.x*b.y)/d;}
+vec2 cexp(vec2 a){return exp(a.x)*vec2(cos(a.y),sin(a.y));}
+vec2 clog(vec2 a){return vec2(log(length(a)),atan(a.y,a.x));}
+vec2 csqrt(vec2 a){float r=sqrt(length(a));float t=0.5*atan(a.y,a.x);return r*vec2(cos(t),sin(t));}
+float sh(float x){return 0.5*(exp(x)-exp(-x));}
+float ch(float x){return 0.5*(exp(x)+exp(-x));}
+vec2 csin(vec2 a){return vec2(sin(a.x)*ch(a.y),cos(a.x)*sh(a.y));}
+vec2 ccos(vec2 a){return vec2(cos(a.x)*ch(a.y),-sin(a.x)*sh(a.y));}
+vec2 csinh(vec2 a){return vec2(sh(a.x)*cos(a.y),ch(a.x)*sin(a.y));}
+vec2 ccosh(vec2 a){return vec2(ch(a.x)*cos(a.y),sh(a.x)*sin(a.y));}
+vec2 ctan(vec2 a){if(abs(a.y)>20.0)return vec2(0.0,sign(a.y));float d=cos(2.0*a.x)+ch(2.0*a.y);return vec2(sin(2.0*a.x),sh(2.0*a.y))/d;}
+vec2 ctanh(vec2 a){if(abs(a.x)>20.0)return vec2(sign(a.x),0.0);float d=ch(2.0*a.x)+cos(2.0*a.y);return vec2(sh(2.0*a.x),sin(2.0*a.y))/d;}
+vec2 ccot(vec2 a){return cdiv(vec2(1.0,0.0),ctan(a));}
+vec2 csec(vec2 a){return cdiv(vec2(1.0,0.0),ccos(a));}
+vec2 ccsc(vec2 a){return cdiv(vec2(1.0,0.0),csin(a));}
+vec2 cpowi(vec2 a,int n){vec2 r=vec2(1.0,0.0);int m=n<0?-n:n;for(int k=0;k<64;k++){if(k>=m)break;r=cmul(r,a);}return n<0?cdiv(vec2(1.0,0.0),r):r;}
+vec2 cpow(vec2 a,vec2 b){if(a.x==0.0&&a.y==0.0)return vec2(0.0);return cexp(cmul(b,clog(a)));}
+vec3 hue(float h){vec3 c=clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);c=c*c*(3.0-2.0*c);return mix(vec3(1.0),c,0.86);}
+`;
+const FS_MAIN=`
+void main(){
+ vec2 z=u_c+(gl_FragCoord.xy-0.5*u_res)*u_s;
+ vec2 w=F(z);
+ vec3 col;
+ if(isnan(w.x)||isnan(w.y))col=vec3(0.2);
+ else if(isinf(w.x)||isinf(w.y))col=vec3(0.96);
+ else{
+  float h=atan(w.y,w.x)/6.2831853;
+  vec3 b=hue(h);
+  vec2 aw=abs(w);float m=max(aw.x,aw.y);float n=min(aw.x,aw.y);
+  float lr=m>0.0?log2(m)+0.5*log2(1.0+(n/m)*(n/m)):-1e9;
+  if(u_style==0){
+   float v=1.0;
+   if(u_bands==1){float fw=fwidth(lr);float amp=0.32*(1.0-smoothstep(0.35,1.0,fw));v*=1.0-amp+amp*fract(lr);}
+   if(u_lines==1){float q=h*12.0;float fw=max(fwidth(q),1e-5);float d=abs(fract(q+0.5)-0.5)/fw;float amp=0.42*(1.0-smoothstep(0.4,1.0,fw));v*=1.0-amp*(1.0-smoothstep(0.0,1.3,d));}
+   col=b*v;
+  }else{
+   float L=0.63662*atan(exp2(clamp(lr,-120.0,120.0)));
+   col=L<0.5?b*(2.0*L):mix(b,vec3(1.0),2.0*L-1.0);
+  }
+ }
+ col=mix(vec3(0.078,0.09,0.133),col,u_dim);
+ o=vec4(col,1.0);
+}`;
+
+/* ---------- view / plane ---------- */
+class Plane{
+ constructor(top,{span=6,c=[0,0]}={}){
+  this.top=top;this.home={span,c:[...c]};this.c=[...c];this.span=span;this.s=0.01;this.W=1;this.H=1;
+  this.onview=null;this.hit=null;this.onitem=null;this.ontap=null;this.onhover=null;this.userMoved=null;
+  this.bind();
+ }
+ size(){const r=this.top.getBoundingClientRect();const W=Math.max(1,r.width),H=Math.max(1,r.height);
+  if(this.W===1){this.s=this.span/Math.min(W,H)}this.W=W;this.H=H}
+ reset(){this.c=[...this.home.c];this.s=this.home.span/Math.min(this.W,this.H);this.changed()}
+ toS(z){return [(z[0]-this.c[0])/this.s+this.W/2,this.H/2-(z[1]-this.c[1])/this.s]}
+ fromS(x,y){return [this.c[0]+(x-this.W/2)*this.s,this.c[1]-(y-this.H/2)*this.s]}
+ zoom(f,x,y){if(x===undefined){x=this.W/2;y=this.H/2}const z=this.fromS(x,y);this.s=Math.min(1e6,Math.max(1e-9,this.s*f));const z2=this.fromS(x,y);this.c[0]+=z[0]-z2[0];this.c[1]+=z[1]-z2[1];this.changed(true)}
+ changed(user){if(user&&this.userMoved)this.userMoved();this.onview&&this.onview()}
+ bounds(){const a=this.fromS(0,this.H),b=this.fromS(this.W,0);return {x0:a[0],y0:a[1],x1:b[0],y1:b[1]}}
+ bind(){
+  const el=this.top,pts=new Map();let mode=null,moved=0,last=null,pinch=null;
+  const pos=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+  el.addEventListener('pointerdown',e=>{
+   el.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);moved=0;
+   if(pts.size===1){const h=this.hit&&this.hit(p[0],p[1]);mode=h?{item:h}:{pan:true};last=p;if(h&&this.onitem)this.onitem(h,this.fromS(p[0],p[1]),true)}
+   else if(pts.size===2){const [a,b]=[...pts.values()];mode={pinch:true};pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
+  });
+  el.addEventListener('pointermove',e=>{
+   const p=pos(e);
+   if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'&&this.onhover)this.onhover(this.fromS(p[0],p[1]));return}
+   pts.set(e.pointerId,p);
+   if(!mode)return;
+   if(mode.item){moved++;this.onitem(mode.item,this.fromS(p[0],p[1]),false);return}
+   if(mode.pan&&pts.size===1){const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);this.c[0]-=dx*this.s;this.c[1]+=dy*this.s;last=p;this.changed(true);return}
+   if(mode.pinch&&pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const z=this.fromS(pinch.m[0],pinch.m[1]);if(d>0)this.s*=pinch.d/d;this.s=Math.min(1e6,Math.max(1e-9,this.s));
+    const z2=this.fromS(m[0],m[1]);this.c[0]+=z[0]-z2[0];this.c[1]+=z[1]-z2[1];pinch={d,m};moved+=10;this.changed(true)}
+  });
+  const up=e=>{
+   const p=pos(e);
+   if(mode&&mode.pan&&moved<6&&pts.size===1&&this.ontap)this.ontap(this.fromS(p[0],p[1]));
+   pts.delete(e.pointerId);
+   if(pts.size===1){const q=[...pts.values()][0];mode={pan:true};last=q}else if(!pts.size)mode=null;
+  };
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);this.zoom(Math.exp(e.deltaY*0.0016),p[0],p[1])},{passive:false});
+ }
+}
+
+/* ---------- elements & state ---------- */
+const glc=$('gl'),ov=$('ov'),wc=$('wc');
+const zp=new Plane(ov,{span:6});
+const wp=new Plane(wc,{span:6});
+const O={bands:true,lines:true,style:0,zp:true,crit:false,unit:false,dom:'cart',bg:false,wfit:true};
+const G={z0:[0.6,0.45]};
+const Wk={z:[1,0],path:[],cont:[],prin:[],st:{v:{},bad:false},anim:0,turn:0};
+let probe=null,marks={zeros:[],poles:[],crit:[],many:false};
+
+/* ---------- renderer (WebGL2, CPU fallback) ---------- */
+const R={gl:null,prog:null,u:{},cpu:null};
+(function(){
+ try{const gl=glc.getContext('webgl2',{antialias:false,preserveDrawingBuffer:false});if(gl){R.gl=gl;return}}catch(e){}
+ R.cpu=glc.getContext('2d');
+})();
+function buildShader(ast){
+ const gl=R.gl;if(!gl)return true;
+ const mk=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const m=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(m)}return s};
+ try{
+  const vs=mk(gl.VERTEX_SHADER,VS),fs=mk(gl.FRAGMENT_SHADER,FS_HEAD+`vec2 F(vec2 z){return ${glsl(ast)};}`+FS_MAIN);
+  const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
+  if(R.prog)gl.deleteProgram(R.prog);R.prog=pr;
+  for(const n of ['u_res','u_c','u_s','u_a','u_style','u_bands','u_lines','u_dim'])R.u[n]=gl.getUniformLocation(pr,n);
+  return true;
+ }catch(e){console.warn(e);return false}
+}
+const DPR=()=>Math.min(window.devicePixelRatio||1,2);
+function drawColors(){
+ const W=zp.W,H=zp.H,dpr=DPR();
+ const dim=P.mode==='grid'?(O.bg?0.5:0):1;
+ if(R.gl&&R.prog){
+  const gl=R.gl,pw=Math.round(W*dpr),ph=Math.round(H*dpr);
+  if(glc.width!==pw||glc.height!==ph){glc.width=pw;glc.height=ph}
+  gl.viewport(0,0,pw,ph);gl.useProgram(R.prog);
+  gl.uniform2f(R.u.u_res,pw,ph);gl.uniform2f(R.u.u_c,zp.c[0],zp.c[1]);gl.uniform1f(R.u.u_s,zp.s*W/pw);gl.uniform1f(R.u.u_a,P.a);
+  gl.uniform1i(R.u.u_style,O.style);gl.uniform1i(R.u.u_bands,O.bands?1:0);gl.uniform1i(R.u.u_lines,O.lines?1:0);gl.uniform1f(R.u.u_dim,dim);
+  gl.drawArrays(gl.TRIANGLES,0,3);return;
+ }
+ if(!R.cpu)return;
+ const st=3,cw=Math.ceil(W/st),ch=Math.ceil(H/st);
+ if(glc.width!==cw||glc.height!==ch){glc.width=cw;glc.height=ch}
+ const img=R.cpu.createImageData(cw,ch),d=img.data;
+ for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
+  const z=zp.fromS((i+.5)*st,(j+.5)*st);const w=P.f?P.f(z):[NaN,NaN];let col;
+  if(!fin(w))col=Number.isNaN(w[0])||Number.isNaN(w[1])?[51,51,51]:[245,245,245];
+  else{const h=Math.atan2(w[1],w[0])/TAU;const b=hueJS(h);const lr=Math.log2(mag(w));
+   let v=1;if(O.style===0){if(O.bands)v*=0.68+0.32*(lr-Math.floor(lr))}
+   else{const L=0.63662*Math.atan(mag(w));col=L<.5?b.map(x=>x*2*L):b.map(x=>x+(1-x)*(2*L-1))}
+   if(!col)col=b.map(x=>x*v);col=col.map(x=>x*255)}
+  const bg=[20,23,34];const k=(j*cw+i)*4;for(let q=0;q<3;q++)d[k+q]=bg[q]+(col[q]-bg[q])*dim;d[k+3]=255;
+ }
+ R.cpu.putImageData(img,0,0);
+}
+function hueJS(h){const c=[0,4,2].map(o=>{let x=((h*6+o)%6+6)%6;x=Math.min(1,Math.max(0,Math.abs(x-3)-1));x=x*x*(3-2*x);return 1+(x-1)*0.86});return c}
+
+/* ---------- zeros, poles, critical points ---------- */
+function windGrid(f,b,nx,ny){
+ const dx=(b.x1-b.x0)/nx,dy=(b.y1-b.y0)/ny,jx=dx*0.3713,jy=dy*0.2917,A=[];
+ for(let j=0;j<=2*ny;j++){const row=[];for(let i=0;i<=2*nx;i++){const w=f([b.x0+i*dx/2+jx,b.y0+j*dy/2+jy]);row.push(fin(w)&&(w[0]||w[1])?Math.atan2(w[1],w[0]):NaN)}A.push(row)}
+ const dA=(p,q)=>{let d=q-p;d-=TAU*Math.round(d/TAU);return d};
+ const out=[];
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const I=2*i,J=2*j;
+  const ring=[[I,J],[I+1,J],[I+2,J],[I+2,J+1],[I+2,J+2],[I+1,J+2],[I,J+2],[I,J+1]].map(([x,y])=>A[y][x]);
+  if(ring.some(Number.isNaN))continue;
+  let t=0;for(let k=0;k<8;k++)t+=dA(ring[k],ring[(k+1)%8]);
+  const n=Math.round(t/TAU);
+  if(n)out.push({z:[b.x0+(i+.5)*dx+jx,b.y0+(j+.5)*dy+jy],n});
+ }
+ return {cells:out,dx,dy};
+}
+function refine(f,fd,z,m,pole){
+ let x=[...z];
+ for(let it=0;it<80;it++){
+  const w=f(x),d=fd(x);if(!fin(w)){return pole?x:null}
+  if(!fin(d)||(d[0]===0&&d[1]===0))return pole?null:(mag(w)<1e-9?x:null);
+  const step=cx.mul([m,0],cx.div(w,d));
+  x=pole?cx.add(x,step):cx.sub(x,step);
+  if(mag(step)<1e-12*(1+mag(x)))return x;
+ }
+ return null;
+}
+function findSpecial(){
+ marks={zeros:[],poles:[],crit:[],many:false,branch:false};
+ if(!P.f)return;
+ if(P.multi){marks.branch=true;return}
+ const b=zp.bounds();const nx=56,ny=Math.max(10,Math.round(56*zp.H/zp.W));
+ const span=Math.max(b.x1-b.x0,b.y1-b.y0);
+ const inView=z=>z[0]>=b.x0-span*0.02&&z[0]<=b.x1+span*0.02&&z[1]>=b.y0-span*0.02&&z[1]<=b.y1+span*0.02;
+ const push=(arr,z,n)=>{if(!z||!fin(z)||!inView(z))return;if(arr.some(q=>Math.hypot(q.z[0]-z[0],q.z[1]-z[1])<span*0.004))return;arr.push({z,n})};
+ const run=(f,fd,want)=>{
+  const g=windGrid(f,b,nx,ny);
+  if(g.cells.length>400){marks.many=true;return}
+  for(const c of g.cells){
+   if(c.n>0&&(want==='zero'||want==='crit')){
+    const z=refine(f,fd,c.z,c.n,false);
+    if(z&&Math.hypot(z[0]-c.z[0],z[1]-c.z[1])<3*Math.max(g.dx,g.dy)){const w=f(z);if(fin(w)&&mag(w)<1e-6){
+     if(want==='crit'){const fz=P.f(z);if(!fin(fz))continue}
+     push(want==='zero'?marks.zeros:marks.crit,z,c.n)}}
+   }else if(c.n<0&&want==='zero'){
+    const z=refine(f,fd,c.z,-c.n,true);
+    if(z&&Math.hypot(z[0]-c.z[0],z[1]-c.z[1])<3*Math.max(g.dx,g.dy)){const w=f(z);if(!fin(w)||mag(w)>1e6)push(marks.poles,z,-c.n)}
+   }
+  }
+ };
+ try{
+  if(O.zp)run(P.f,P.fd,'zero');
+  if(O.crit)run(P.fd,P.fdd,'crit');
+ }catch(e){console.warn(e)}
+}
+
+/* ---------- drawing helpers ---------- */
+const COL={blue:'#7aa2f7',pink:'#f7768e',warn:'#e0af68',white:'#e8e9ed'};
+function prep(cv,pl){const dpr=DPR(),pw=Math.round(pl.W*dpr),ph=Math.round(pl.H*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,pl.W,pl.H);return c}
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+const fmtT=x=>{const a=Math.abs(x);if(a!==0&&(a>=1e5||a<1e-3))return x.toExponential(1).replace('-','−');return String(+x.toPrecision(4)).replace('-','−')};
+function axes(c,pl,onColor){
+ const b=pl.bounds(),st=niceStep((b.x1-b.x0)/7);
+ const o=pl.toS([0,0]);
+ c.save();c.lineWidth=1;
+ c.strokeStyle='rgba(232,233,237,.07)';
+ if(!onColor){c.beginPath();for(let x=Math.ceil(b.x0/st)*st;x<=b.x1;x+=st){const p=pl.toS([x,0]);c.moveTo(p[0],0);c.lineTo(p[0],pl.H)}for(let y=Math.ceil(b.y0/st)*st;y<=b.y1;y+=st){const p=pl.toS([0,y]);c.moveTo(0,p[1]);c.lineTo(pl.W,p[1])}c.stroke()}
+ c.strokeStyle=onColor?'rgba(255,255,255,.5)':'rgba(232,233,237,.3)';c.beginPath();c.moveTo(o[0],0);c.lineTo(o[0],pl.H);c.moveTo(0,o[1]);c.lineTo(pl.W,o[1]);c.stroke();
+ c.font='11px ui-monospace,Menlo,monospace';c.fillStyle=onColor?'#fff':'rgba(154,160,176,.9)';c.strokeStyle='rgba(15,17,23,.8)';c.lineWidth=3;c.lineJoin='round';
+ const txt=(s,x,y)=>{if(onColor)c.strokeText(s,x,y);c.fillText(s,x,y)};
+ const ly=Math.min(pl.H-6,Math.max(14,o[1]+14)),lx=Math.min(pl.W-6,Math.max(6,o[0]+5));
+ c.textAlign='center';
+ for(let x=Math.ceil(b.x0/st)*st;x<=b.x1;x+=st){if(Math.abs(x)<st/2)continue;const p=pl.toS([x,0]);if(p[0]<24||p[0]>pl.W-24)continue;txt(fmtT(x),p[0],ly)}
+ c.textAlign='left';
+ for(let y=Math.ceil(b.y0/st)*st;y<=b.y1;y+=st){if(Math.abs(y)<st/2)continue;const p=pl.toS([0,y]);if(p[1]<40||p[1]>pl.H-20)continue;txt(fmtT(y)+'i',lx,p[1]+4)}
+ c.restore();
+}
+function unitCircle(c,pl){const o=pl.toS([0,0]);c.save();c.setLineDash([5,5]);c.strokeStyle='rgba(232,233,237,.75)';c.lineWidth=1.3;c.beginPath();c.arc(o[0],o[1],1/pl.s,0,TAU);c.stroke();c.restore()}
+function ring(c,p,r,fill,stroke,w){c.beginPath();c.arc(p[0],p[1],r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=w||2;c.strokeStyle=stroke;c.stroke()}}
+function drawMarks(c){
+ const lab=(p,n)=>{if(n>1){c.font='600 12px ui-monospace,Menlo,monospace';c.lineWidth=3;c.strokeStyle='rgba(15,17,23,.9)';c.strokeText(n,p[0]+8,p[1]-8);c.fillStyle='#fff';c.fillText(n,p[0]+8,p[1]-8)}};
+ for(const m of marks.zeros){const p=zp.toS(m.z);ring(c,p,6.5,null,'rgba(15,17,23,.9)',4);ring(c,p,6.5,null,'#fff',2);lab(p,m.n)}
+ for(const m of marks.poles){const p=zp.toS(m.z);c.lineCap='round';for(const [w,s] of [[5,'rgba(15,17,23,.9)'],[2.2,'#fff']]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.moveTo(p[0]-6,p[1]-6);c.lineTo(p[0]+6,p[1]+6);c.moveTo(p[0]+6,p[1]-6);c.lineTo(p[0]-6,p[1]+6);c.stroke()}lab(p,m.n)}
+ for(const m of marks.crit){const p=zp.toS(m.z);c.beginPath();c.moveTo(p[0],p[1]-7);c.lineTo(p[0]+7,p[1]);c.lineTo(p[0],p[1]+7);c.lineTo(p[0]-7,p[1]);c.closePath();c.lineWidth=4;c.strokeStyle='rgba(15,17,23,.9)';c.stroke();c.lineWidth=2;c.strokeStyle=COL.warn;c.stroke();lab(p,m.n)}
+}
+/* stroke the image of a z-segment under f into plane pl with adaptive refinement */
+function imgPath(c,pl,f,za,zb,wa,wb,depth,pen){
+ const pa=fin(wa)?pl.toS(wa):null,pb=fin(wb)?pl.toS(wb):null;
+ const ok=p=>p&&Math.abs(p[0])<1e5&&Math.abs(p[1])<1e5;
+ if(ok(pa)&&ok(pb)){
+  const d=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]);
+  if(d<3||depth>9){if(d<Math.max(pl.W,pl.H)*0.25||depth<=9&&d<3){if(!pen.down){c.moveTo(pa[0],pa[1]);pen.down=true}c.lineTo(pb[0],pb[1])}else pen.down=false;return}
+ }else if(depth>9){pen.down=false;return}
+ const zm=[(za[0]+zb[0])/2,(za[1]+zb[1])/2],wm=f(zm);
+ imgPath(c,pl,f,za,zm,wa,wm,depth+1,pen);imgPath(c,pl,f,zm,zb,wm,wb,depth+1,pen);
+}
+function strokeImage(c,pl,f,pts){
+ const pen={down:false};let za=pts[0],wa=f(za);
+ for(let k=1;k<pts.length;k++){const zb=pts[k],wb=f(zb);imgPath(c,pl,f,za,zb,wa,wb,0,pen);za=zb;wa=wb}
+}
+function polyZ(c,pl,pts){c.beginPath();pts.forEach((z,k)=>{const p=pl.toS(z);k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])})}
+
+/* ---------- conformal grid ---------- */
+function domainLines(){
+ const L=[];
+ const seg=(a,b,n)=>{const out=[];for(let k=0;k<=n;k++){const t=k/n;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}return out};
+ const circ=(r,n)=>{const out=[];for(let k=0;k<=n;k++){const t=TAU*k/n;out.push([r*Math.cos(t),r*Math.sin(t)])}return out};
+ if(O.dom==='cart'){
+  const b=zp.bounds(),st=niceStep((b.x1-b.x0)/12),pad=st;
+  const x0=Math.floor((b.x0-pad)/st)*st,x1=Math.ceil((b.x1+pad)/st)*st,y0=Math.floor((b.y0-pad)/st)*st,y1=Math.ceil((b.y1+pad)/st)*st;
+  for(let x=x0;x<=x1+st/2;x+=st)L.push({pts:seg([x,y0],[x,y1],90),col:COL.pink,w:Math.abs(x)<st/2?2.2:1.3});
+  for(let y=y0;y<=y1+st/2;y+=st)L.push({pts:seg([x0,y],[x1,y],90),col:COL.blue,w:Math.abs(y)<st/2?2.2:1.3});
+ }else if(O.dom==='disk'){
+  for(let k=1;k<=8;k++)L.push({pts:circ(k/8*(k===8?0.999:1),160),col:COL.blue,w:k===8?2.2:1.3});
+  for(let k=0;k<24;k++){const t=TAU*k/24;L.push({pts:seg([0,0],[0.999*Math.cos(t),0.999*Math.sin(t)],60),col:COL.pink,w:1.3})}
+ }else{
+  for(let k=-4;k<=4;k++)L.push({pts:circ(Math.pow(2,k/2),180),col:COL.blue,w:k===0?2.2:1.3});
+  for(let k=0;k<24;k++){const t=TAU*k/24;L.push({pts:seg([0.12*Math.cos(t),0.12*Math.sin(t)],[5*Math.cos(t),5*Math.sin(t)],80),col:COL.pink,w:1.3})}
+ }
+ return L;
+}
+function fitTo(pl,ws){
+ const xs=[],ys=[];for(const w of ws)if(fin(w)){xs.push(w[0]);ys.push(w[1])}
+ if(xs.length<2)return;
+ xs.sort((a,b)=>a-b);ys.sort((a,b)=>a-b);
+ const q=(a,t)=>a[Math.min(a.length-1,Math.max(0,Math.round(t*(a.length-1))))];
+ const lo=xs.length>60?0.03:0,x0=q(xs,lo),x1=q(xs,1-lo),y0=q(ys,lo),y1=q(ys,1-lo);
+ let s=Math.max((x1-x0)*1.25/pl.W,(y1-y0)*1.25/pl.H);
+ const cc=[(x0+x1)/2,(y0+y1)/2];
+ if(!(s>1e-12*(1+mag(cc))/Math.min(pl.W,pl.H))||!Number.isFinite(s))s=2/Math.min(pl.W,pl.H);
+ pl.c=cc;pl.s=s;
+}
+function gridFit(){
+ const ws=[];for(const l of domainLines())for(let k=0;k<l.pts.length;k+=3)ws.push(P.f(l.pts[k]));
+ ws.push(P.f(G.z0));fitTo(wp,ws);
+}
+
+/* ---------- branch walk ---------- */
+function walkReset(){Wk.st.v={};Wk.st.bad=false;Wk.path=[[...Wk.z]];Wk.cont=[P.fc?P.fc(Wk.z):[NaN,NaN]];Wk.prin=[P.f?P.f(Wk.z):[NaN,NaN]];Wk.turn=0}
+function walkStep(z0,z1,depth){
+ const save={...Wk.st.v};Wk.st.bad=false;const w=P.fc(z1);
+ if(Wk.st.bad&&depth<16){Wk.st.v=save;const m=[(z0[0]+z1[0])/2,(z0[1]+z1[1])/2];walkStep(z0,m,depth+1);walkStep(m,z1,depth+1);return}
+ const a0=Math.atan2(z0[1],z0[0]),a1=Math.atan2(z1[1],z1[0]);let d=a1-a0;d-=TAU*Math.round(d/TAU);Wk.turn+=d;
+ Wk.path.push(z1);Wk.cont.push(w);Wk.prin.push(P.f(z1));
+ if(Wk.path.length>24000){Wk.path.splice(0,6000);Wk.cont.splice(0,6000);Wk.prin.splice(0,6000)}
+}
+function walkTo(z){
+ const z0=Wk.z,n=Math.max(1,Math.ceil(Math.hypot(z[0]-z0[0],z[1]-z0[1])/(zp.s*3)));
+ let prev=z0;for(let k=1;k<=n;k++){const t=k/n,q=[z0[0]+(z[0]-z0[0])*t,z0[1]+(z[1]-z0[1])*t];walkStep(prev,q,0);prev=q}
+ Wk.z=[...z];
+}
+function loopOrigin(){
+ cancelAnimationFrame(Wk.anim);
+ let r=mag(Wk.z);if(r<1e-3){walkTo([1,0]);r=1}
+ const t0=Math.atan2(Wk.z[1],Wk.z[0]);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduce){for(let k=1;k<=240;k++){const t=t0+TAU*k/240;walkTo([r*Math.cos(t),r*Math.sin(t)])}need();return}
+ const start=performance.now(),dur=2600;
+ const tick=now=>{const u=Math.min(1,(now-start)/dur),t=t0+TAU*u;walkTo([r*Math.cos(t),r*Math.sin(t)]);need();if(u<1)Wk.anim=requestAnimationFrame(tick)};
+ Wk.anim=requestAnimationFrame(tick);
+}
+
+/* ---------- readouts ---------- */
+const fmtC=w=>{
+ if(!w)return '—';
+ if(Number.isNaN(w[0])||Number.isNaN(w[1]))return 'undefined';
+ if(!fin(w))return '∞';
+ const f=x=>{const a=Math.abs(x);if(a!==0&&(a>=1e5||a<1e-4))return x.toExponential(3);return String(+x.toFixed(4))};
+ const re=Math.abs(w[0])<1e-12*Math.max(1,mag(w))?0:w[0],im=Math.abs(w[1])<1e-12*Math.max(1,mag(w))?0:w[1];
+ let s;if(im===0)s=f(re);else if(re===0)s=f(im)+'i';else s=f(re)+(im<0?' − ':' + ')+f(Math.abs(im))+'i';
+ return s.replace(/^-/,'−');
+};
+const deg=x=>(x*180/Math.PI).toFixed(1)+'°';
+function readout(){
+ const el=$('read');let h='';
+ if(P.mode==='phase'){
+  const z=probe;
+  if(z){const w=P.f(z);h=`<b>z</b> = ${fmtC(z)} &nbsp; <b>f(z)</b> = ${fmtC(w)}`;if(fin(w))h+=` &nbsp; <span class="k">|f|</span> = ${fmtC([mag(w),0])} &nbsp; <span class="k">arg f</span> = ${deg(Math.atan2(w[1],w[0]))}`}
+  else h='Tap or hover over the plane to read f(z).';
+  const c=[];if(O.zp){c.push(`${marks.zeros.length} zero${marks.zeros.length===1?'':'s'}`,`${marks.poles.length} pole${marks.poles.length===1?'':'s'}`)}if(O.crit)c.push(`${marks.crit.length} critical point${marks.crit.length===1?'':'s'}`);
+  if(marks.branch&&(O.zp||O.crit))h+='<br>Markers are off here: this formula has a branch cut, the seam in the colors. Branch walk shows what happens across it.';
+  else if(c.length)h+=`<br>In view: ${c.join(', ')}${marks.many?' <span class="warn">(too many to mark at this zoom)</span>':''}.`;
+ }else if(P.mode==='grid'){
+  const z=G.z0,w=P.f(z),d=P.fd(z);
+  h=`<b>z₀</b> = ${fmtC(z)} &nbsp; <b>f(z₀)</b> = ${fmtC(w)}<br><b>f′(z₀)</b> = ${fmtC(d)}`;
+  if(fin(d)){if(mag(d)<1e-7)h+=` &nbsp; <span class="warn">f′ = 0 here, so angles at z₀ are multiplied, not kept.</span>`;else h+=` &nbsp; stretch <span class="k">${(+mag(d).toPrecision(4))}</span>, turn <span class="k">${deg(Math.atan2(d[1],d[0]))}</span>`}
+  h+=`<br>Drag the white point. Dashed lines: the linear approximation f(z₀) + f′(z₀)h.`;
+ }else{
+  const k=Wk.path.length-1;
+  if(!P.multi)h='This formula has no log, square root or non-integer power, so it is single-valued: continuing along any path gives back f(z).<br>';
+  h+=`<b>z</b> = ${fmtC(Wk.z)} &nbsp; turns around 0: <span class="k">${(Wk.turn/TAU).toFixed(2)}</span><br><b>continued</b> = ${fmtC(Wk.cont[k])} &nbsp; <b>principal</b> = ${fmtC(Wk.prin[k])}`;
+  if(P.multi&&fin(Wk.cont[k]||[NaN])&&fin(Wk.prin[k]||[NaN])){const a=Wk.cont[k],b=Wk.prin[k];const same=mag(cx.sub(a,b))<1e-7*(1+mag(b));h+=same?' &nbsp; (same branch)':' &nbsp; <span class="warn">(different branch)</span>'}
+ }
+ el.innerHTML=h;
+}
+
+/* ---------- main draw ---------- */
+let pending=false,markTimer=0;
+function need(){if(!pending){pending=true;requestAnimationFrame(draw)}}
+function scheduleMarks(){clearTimeout(markTimer);markTimer=setTimeout(()=>{findSpecial();need()},140)}
+function draw(){
+ pending=false;zp.size();if(P.mode!=='phase')wp.size();
+ drawColors();
+ const c=prep(ov,zp);
+ const colored=P.mode!=='grid'||O.bg;
+ axes(c,zp,colored);
+ if(O.unit)unitCircle(c,zp);
+ if(P.mode==='grid'&&P.f){
+  const L=domainLines();
+  if(O.wfit)gridFit();
+  const w=prep(wc,wp);axes(w,wp,false);if(O.unit)unitCircle(w,wp);
+  for(const l of L){c.strokeStyle=l.col;c.lineWidth=l.w;c.globalAlpha=0.85;polyZ(c,zp,l.pts);c.stroke();
+   w.strokeStyle=l.col;w.lineWidth=l.w;w.globalAlpha=0.85;w.beginPath();strokeImage(w,wp,P.f,l.pts);w.stroke()}
+  c.globalAlpha=1;w.globalAlpha=1;
+  // probe arms
+  const z0=G.z0,h=zp.s*46,ends=[[z0[0]+h,z0[1]],[z0[0],z0[1]+h]],cols=[COL.blue,COL.pink];
+  ends.forEach((e,k)=>{c.lineWidth=3;c.strokeStyle=cols[k];polyZ(c,zp,[z0,e]);c.stroke()});
+  const w0=P.f(z0),d=P.fd(z0);
+  if(fin(w0)){
+   ends.forEach((e,k)=>{
+    const pts=[];for(let t=0;t<=24;t++)pts.push([z0[0]+(e[0]-z0[0])*t/24,z0[1]+(e[1]-z0[1])*t/24]);
+    w.lineWidth=3.2;w.strokeStyle=cols[k];w.beginPath();strokeImage(w,wp,P.f,pts);w.stroke();
+    if(fin(d)){const lin=cx.add(w0,cx.mul(d,[e[0]-z0[0],e[1]-z0[1]]));w.save();w.setLineDash([4,4]);w.lineWidth=1.5;w.strokeStyle='#fff';polyZ(w,wp,[w0,lin]);w.stroke();w.restore()}
+   });
+   const p=wp.toS(w0);ring(w,p,6,'#fff','rgba(15,17,23,.9)',2);
+  }
+  ring(c,zp.toS(z0),8,'#fff','rgba(15,17,23,.9)',2.5);
+ }
+ if(P.mode==='walk'){
+  const w=prep(wc,wp);
+  if(O.wfit&&Wk.cont.length){const ws=Wk.cont.concat(Wk.prin);fitTo(wp,ws.concat([[0,0]]))}
+  axes(w,wp,false);if(O.unit)unitCircle(w,wp);
+  // z trail
+  if(Wk.path.length>1){for(const [lw,s] of [[5,'rgba(15,17,23,.75)'],[2.2,'#fff']]){c.lineWidth=lw;c.strokeStyle=s;c.lineJoin='round';polyZ(c,zp,Wk.path);c.stroke()}}
+  ring(c,zp.toS([0,0]),3,'#fff');
+  // w trails: principal (dotted, broken at jumps) then continued
+  const brk=(arr,col,dash,lw)=>{w.save();if(dash)w.setLineDash(dash);w.strokeStyle=col;w.lineWidth=lw;w.beginPath();let down=false,prev=null;
+   for(const q of arr){if(!fin(q)){down=false;continue}const p=wp.toS(q);if(down&&prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])<Math.max(wp.W,wp.H)*0.2)w.lineTo(p[0],p[1]);else w.moveTo(p[0],p[1]);down=true;prev=p}
+   w.stroke();w.restore()};
+  brk(Wk.prin,'rgba(232,233,237,.55)',[3,4],1.5);
+  brk(Wk.cont,COL.blue,null,2.6);
+  const k=Wk.cont.length-1;
+  if(k>=0){if(fin(Wk.prin[k]))ring(w,wp.toS(Wk.prin[k]),7,null,'#fff',2);if(fin(Wk.cont[k]))ring(w,wp.toS(Wk.cont[k]),5.5,COL.blue,'rgba(15,17,23,.9)',2)}
+  const zz=zp.toS(Wk.z);ring(c,zz,11,null,'rgba(15,17,23,.9)',5);ring(c,zz,11,null,'#fff',2.5);ring(c,zz,3,'#fff');
+ }
+ if(P.mode!=='walk'&&(O.zp||O.crit))drawMarks(c);
+ if(P.mode==='phase'&&probe){const p=zp.toS(probe);c.lineWidth=1.5;c.strokeStyle='#fff';c.beginPath();c.moveTo(p[0]-9,p[1]);c.lineTo(p[0]+9,p[1]);c.moveTo(p[0],p[1]-9);c.lineTo(p[0],p[1]+9);c.stroke()}
+ readout();
+}
+
+/* ---------- UI ---------- */
+const PRE={
+ phase:[['z²','z^2'],['z³ − 1','z^3-1'],['1/z','1/z'],['Möbius','(z-1)/(z+1)'],['Disk automorphism','(z-a)/(1-a z)',{a:0.5}],['exp','exp(z)'],['sin','sin(z)'],['tan','tan(z)'],['Rational','(z^2-1)(z-2-i)^2/(z^2+2+2i)'],['Removable','sin(z)/z'],['Essential','exp(1/z)'],['zᵃ','z^a',{a:2.5}],['√z','sqrt(z)']],
+ grid:[['z²','z^2',{dom:'cart'}],['exp','exp(z)',{dom:'cart'}],['1/z','1/z',{dom:'cart'}],['sin','sin(z)',{dom:'cart'}],['Disk → half-plane','i(1+z)/(1-z)',{dom:'disk'}],['Koebe','z/(1-z)^2',{dom:'disk'}],['Disk → strip','log((1+z)/(1-z))',{dom:'disk'}],['Lobed','z+0.3z^3',{dom:'disk'}],['Disk automorphism','(z-a)/(1-a z)',{dom:'disk',a:0.5}],['Joukowski','(z+1/z)/2',{dom:'polar'}]],
+ walk:[['√z','sqrt(z)'],['log z','log(z)'],['∛z','z^(1/3)'],['√(z² − 1)','sqrt(z^2-1)',{start:[2,0]}],['√(z(z−1)(z+1))','sqrt(z(z-1)(z+1))',{start:[2,0]}],['zᵃ','z^a',{a:0.5}]],
+};
+function renderPresets(){
+ $('presets').innerHTML=PRE[P.mode].map((p,k)=>`<button data-k="${k}" class="${p[1]===P.src?'on':''}">${p[0]}</button>`).join('');
+}
+$('presets').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const p=PRE[P.mode][+b.dataset.k];const o=p[2]||{};
+ if(o.a!==undefined)setA(o.a);
+ if(o.dom){O.dom=o.dom;O.wfit=true}
+ $('fx').value=p[1];setFunction(p[1]);renderOpts();
+ zp.home.span=P.mode==='grid'?(O.dom==='disk'?2.8:O.dom==='polar'?7:6):6;
+ if(P.mode==='grid')G.z0=O.dom==='cart'?[0.6,0.45]:O.dom==='disk'?[0.35,0.25]:[1.3,0.6];
+ if(P.mode==='walk'){Wk.z=o.start?[...o.start]:[1,0];walkReset()}
+ zp.reset();
+});
+function setA(v){P.a=+v;$('aslide').value=P.a;$('aval').textContent=P.a.toFixed(2)}
+$('aslide').addEventListener('input',e=>{setA(e.target.value);if(P.mode==='walk')walkReset();scheduleMarks();need();save()});
+
+function renderOpts(){
+ const cb=(k,l)=>`<label><input type="checkbox" data-o="${k}" ${O[k]?'checked':''}>${l}</label>`;
+ let h='';
+ if(P.mode==='phase')h=cb('zp','Zeros and poles')+cb('crit','Critical points')+cb('bands','Modulus bands')+cb('lines','Phase lines')+cb('unit','Unit circle')+`<label>Coloring <select data-o="style"><option value="0"${O.style===0?' selected':''}>Phase with bands</option><option value="1"${O.style===1?' selected':''}>Zeros dark, poles light</option></select></label>`;
+ else if(P.mode==='grid')h=`<label>Grid <select data-o="dom"><option value="cart"${O.dom==='cart'?' selected':''}>Square grid over the view</option><option value="disk"${O.dom==='disk'?' selected':''}>Unit disk, polar</option><option value="polar"${O.dom==='polar'?' selected':''}>Whole plane, polar</option></select></label>`+cb('crit','Critical points')+cb('bg','Phase colors behind')+cb('unit','Unit circle')+cb('wfit','Fit w-plane automatically');
+ else h=`<button class="btn" id="loop">Walk once around 0</button><button class="btn" id="clr">Clear path</button>`+cb('lines','Phase lines')+cb('unit','Unit circle')+cb('wfit','Fit w-plane automatically');
+ $('opts').innerHTML=h;
+ if($('loop')){$('loop').onclick=loopOrigin;$('clr').onclick=()=>{cancelAnimationFrame(Wk.anim);walkReset();need()}}
+}
+$('opts').addEventListener('change',e=>{
+ const t=e.target,k=t.dataset.o;if(!k)return;
+ if(t.type==='checkbox')O[k]=t.checked;else if(k==='style')O.style=+t.value;else if(k==='dom'){O.dom=t.value;O.wfit=true;renderOpts();G.z0=O.dom==='disk'?[0.35,0.25]:O.dom==='polar'?[1.3,0.6]:[0.6,0.45]}
+ if(k==='zp'||k==='crit')scheduleMarks();
+ save();need();
+});
+
+function setMode(m,fromHash){
+ P.mode=m;
+ for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.m===m);
+ const two=m!=='phase';$('stage').classList.toggle('two',two);$('wpanel').hidden=!two;
+ $('zcap').textContent=m==='walk'?'z-plane: drag the ring':'z-plane';
+ O.crit=m==='grid';
+ if(m==='walk'){if(!P.multi){const p=PRE.walk[0];$('fx').value=p[1];setFunction(p[1])}Wk.z=[1,0];walkReset()}
+ renderPresets();renderOpts();
+ if(!fromHash&&location.hash!=='#'+m){try{history.replaceState(null,'','#'+m)}catch(e){}}
+ O.wfit=true;
+ requestAnimationFrame(()=>{zp.size();wp.size();scheduleMarks();need()});
+ save();
+}
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setMode(b.dataset.m));
+addEventListener('hashchange',()=>{const m=location.hash.slice(1);if(PRE[m]&&m!==P.mode)setMode(m,true)});
+
+function renderTex(){
+ const el=$('tex');if(!P.ast){el.textContent='';return}
+ const s='f(z)='+tex(P.ast,0);
+ if(window.katex){try{katex.render(s,el,{throwOnError:false,displayMode:false});return}catch(e){}}
+ el.textContent='f(z) = '+P.src;
+}
+function setFunction(src){
+ let ast;
+ try{ast=parse(src)}catch(e){$('err').textContent=e.message;return false}
+ const ok=buildShader(ast);
+ if(!ok&&R.gl){$('err').textContent='This formula is too large for the graphics card here.';return false}
+ $('err').textContent='';
+ P.src=src;P.ast=ast;P.f=compile(ast);
+ let d1=Z0,d2=Z0;try{d1=D(ast);d2=D(d1)}catch(e){}
+ P.fd=compile(d1);P.fdd=compile(d2);
+ P.fc=compile(ast,Wk.st);
+ P.multi=hasBranch(ast);P.usesA=hasPar(ast);
+ $('arow').hidden=!P.usesA;
+ renderTex();renderPresets();
+ if(P.mode==='walk')walkReset();
+ O.wfit=true;probe=null;
+ scheduleMarks();need();save();
+ return true;
+}
+
+let typing=0;
+$('fx').addEventListener('input',e=>{clearTimeout(typing);typing=setTimeout(()=>setFunction(e.target.value),260)});
+$('fx').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(typing);setFunction(e.target.value);e.target.blur()}});
+
+/* plane interactions */
+zp.onview=()=>{need();scheduleMarks()};
+wp.onview=need;
+wp.userMoved=()=>{if(O.wfit){O.wfit=false;const b=document.querySelector('[data-o=wfit]');if(b)b.checked=false}};
+zp.hit=(x,y)=>{
+ if(P.mode==='grid'){const p=zp.toS(G.z0);if(Math.hypot(p[0]-x,p[1]-y)<26)return 'probe'}
+ if(P.mode==='walk'){const p=zp.toS(Wk.z);if(Math.hypot(p[0]-x,p[1]-y)<30)return 'walker'}
+ return null;
+};
+zp.onitem=(h,z,first)=>{
+ if(h==='probe'){G.z0=z;need()}
+ if(h==='walker'&&!first){cancelAnimationFrame(Wk.anim);walkTo(z);need()}
+};
+zp.ontap=z=>{if(P.mode==='phase'){probe=z;need()}else if(P.mode==='grid'){G.z0=z;need()}else{cancelAnimationFrame(Wk.anim);walkTo(z);need()}};
+zp.onhover=z=>{if(P.mode==='phase'){probe=z;readout();need()}};
+$('zin').onclick=()=>zp.zoom(1/1.6);$('zout').onclick=()=>zp.zoom(1.6);$('zhome').onclick=()=>zp.reset();
+$('win').onclick=()=>wp.zoom(1/1.6);$('wout').onclick=()=>wp.zoom(1.6);
+$('wfit').onclick=()=>{O.wfit=true;const b=document.querySelector('[data-o=wfit]');if(b)b.checked=true;need()};
+new ResizeObserver(()=>{zp.size();wp.size();need();scheduleMarks()}).observe($('stage'));
+
+/* persistence */
+function save(){try{localStorage.setItem('caviz-explorer',JSON.stringify({src:P.src,a:P.a,mode:P.mode,dom:O.dom,style:O.style}))}catch(e){}}
+let saved={};try{saved=JSON.parse(localStorage.getItem('caviz-explorer')||'{}')||{}}catch(e){}
+if(typeof saved.a==='number')setA(saved.a);
+if(saved.dom)O.dom=saved.dom;
+if(saved.style===0||saved.style===1)O.style=saved.style;
+const start=saved.src||'(z^2-1)(z-2-i)^2/(z^2+2+2i)';
+$('fx').value=start;
+if(!setFunction(start)){$('fx').value='z^2';setFunction('z^2')}
+const hm=location.hash.slice(1);
+setMode(PRE[hm]?hm:(PRE[saved.mode]?saved.mode:'phase'),!!PRE[hm]);
+if(!R.gl)$('err').textContent='WebGL 2 is not available here, so the coloring is drawn at lower resolution.';
+const kt=document.createElement('script');kt.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';kt.onload=renderTex;document.body.appendChild(kt);
+}
+</script>
+</body>
+</html>
